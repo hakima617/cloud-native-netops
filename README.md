@@ -1,137 +1,309 @@
-# Plateforme Cloud-Native NetOps — OCP Group, site Gantour
+# Cloud-Native NetOps Platform
 
-![DevSecOps](https://github.com/hakima617/netops-platform/actions/workflows/devsecops.yml/badge.svg)
+### Network Automation · Cloud · DevSecOps · GitOps
 
-Projet de fin d'année (PFA, 8 semaines) — ENSA Marrakech, filière RSSP, 4ème année.
-Entreprise d'accueil : OCP Group, site Gantour. Encadrant : M. JABLI Zakaria.
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?style=for-the-badge&logo=flask&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
+![Ansible](https://img.shields.io/badge/Ansible-EE0000?style=for-the-badge&logo=ansible&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-844FBA?style=for-the-badge&logo=terraform&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-F46800?style=for-the-badge&logo=grafana&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![ArgoCD](https://img.shields.io/badge/ArgoCD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)
 
-## Objectif
+## Présentation du projet
 
-Conception et déploiement d'une plateforme Cloud-Native NetOps pour l'automatisation,
-l'observabilité et la gestion des infrastructures réseau : découverte des équipements,
-sauvegarde et restauration des configurations, supervision et alertes, rapports.
+Conception et réalisation d'une plateforme Cloud-Native NetOps
+pour l'automatisation, la gestion et la supervision des infrastructures réseau.
 
-## Architecture
+Ce projet a été réalisé dans le cadre d'un Projet de Fin d'Année (PFA)
+à l'ENSA Marrakech, durant un stage de deux mois chez OCP Group,
+site Gantour, de juillet à août 2026, puis enrichi après le stage.
+
+| Information | Description |
+|---|---|
+| Auteur | Hakima BATRAH |
+| Établissement | ENSA Marrakech |
+| Filière | Réseaux, Systèmes et Services Programmables |
+| Entreprise d'accueil | OCP Group — Site Gantour |
+| Encadrant professionnel | M. Zakaria JABLI |
+| Domaine | Cloud Computing, DevOps et NetOps |
+
+Le projet repose sur un environnement réseau simulé avec GNS3.
+Il ne constitue pas une application officielle d'OCP et ne contient
+pas de données du réseau de production.
+
+## Objectifs
+
+- Centraliser la gestion des équipements réseau.
+- Automatiser la découverte des équipements.
+- Automatiser la sauvegarde et la restauration des configurations.
+- Superviser la disponibilité et les performances des équipements.
+- Centraliser les alertes et les incidents.
+- Automatiser la génération des rapports.
+- Industrialiser le déploiement avec les pratiques DevSecOps et GitOps.
+
+## Architecture globale
+
+```mermaid
+flowchart TD
+    U[Administrateur réseau] --> F[Application Flask]
+
+    subgraph LAB["Infrastructure réseau — GNS3"]
+        R[Routeurs VyOS]
+        S[Switches Cisco]
+        P[Postes VPCS]
+        L[Serveurs Linux]
+    end
+
+    F --> D[Découverte Nmap / SNMP]
+    F --> A[Ansible / SSH]
+    F --> DB[(PostgreSQL)]
+
+    D --> LAB
+    A --> LAB
+
+    LAB --> E[SNMP / Blackbox / Node Exporters]
+    E --> PR[Prometheus]
+    F --> PR
+    PR --> G[Grafana]
+    PR --> AM[Alertmanager]
+    AM --> F
+
+    F --> PDF[Rapports PDF]
+    CR[CronJob Kubernetes] --> PDF
+    PDF --> MAIL[Notifications email]
+
+    subgraph CICD["DevSecOps et GitOps"]
+        GH[GitHub] --> CI[GitHub Actions]
+        CI --> CK[Checkov]
+        CK --> DO[Docker Build]
+        DO --> TR[Trivy]
+        TR --> REG[GHCR]
+        GH --> AR[ArgoCD]
+        AR --> K3[K3s]
+        REG --> K3
+    end
+
+    TF[Terraform] --> K3
+    K3 --> F
+```
+
+## Stack technologique
 
 | Couche | Technologies |
 |---|---|
-| Réseau simulé | GNS3 (VyOS, Cisco EtherSwitch, VPCS, conteneurs Docker) |
-| Découverte | Python (nmap + SNMP asynchrone) → PostgreSQL |
-| Application web | Flask (authentification, tableau de bord, scan, sauvegarde/restauration, console SSH) |
-| Automatisation réseau | Ansible (sauvegarde et rollback des configurations VyOS et Cisco) |
-| Conteneurisation et orchestration | Docker, K3s (Kubernetes léger) |
+| Simulation réseau | GNS3, VyOS, Cisco EtherSwitch, VPCS |
+| Backend | Python, Flask |
+| Frontend | HTML, CSS, JavaScript |
+| Base de données | PostgreSQL |
+| Découverte réseau | Nmap, SNMP |
+| Automatisation | Ansible, SSH, Paramiko |
+| Conteneurisation | Docker |
+| Orchestration | Kubernetes, K3s |
 | Infrastructure as Code | Terraform |
-| Observabilité | Prometheus, Grafana, SNMP Exporter, Blackbox Exporter, Alertmanager |
-| Rapports | Génération PDF (ReportLab) et envoi par email, CronJob Kubernetes |
+| Monitoring | Prometheus, Grafana |
+| Alerting | Alertmanager |
+| Exporters | SNMP, Blackbox, Node Exporter |
+| CI/CD | GitHub Actions |
+| DevSecOps | Checkov, Trivy, Gitleaks |
+| Container Registry | GitHub Container Registry |
+| GitOps | ArgoCD |
+| Reporting | ReportLab, SMTP, Kubernetes CronJob |
 
-## Fonctionnalités
+## Fonctionnalités principales
 
-| Page | Rôle |
+| Module | Description |
 |---|---|
-| Tableau de bord | Vue d'ensemble : équipements, disponibilité, alertes actives, sauvegardes |
-| Topologie réseau | Carte du réseau découvert |
-| Découverte (scan IP) | Scan des plages réseau, gestion des réseaux à scanner |
-| Gestion des configurations | Sauvegarde, restauration et console SSH sur les équipements |
-| Historique et sauvegardes | Consultation, téléchargement et suppression des sauvegardes |
-| Alertes et incidents | Alertes remontées par Alertmanager |
-| Rapports et exports | Génération, téléchargement et suppression de rapports PDF |
+| Authentification | Accès à l'interface d'administration |
+| Tableau de bord | Indicateurs de disponibilité, alertes et sauvegardes |
+| Topologie réseau | Visualisation des équipements et des connexions |
+| Découverte réseau | Scan IP et identification des équipements |
+| Console SSH | Administration distante des équipements |
+| Gestion des configurations | Sauvegarde et restauration avec Ansible |
+| Historique | Consultation et téléchargement des sauvegardes |
+| Supervision | Collecte et visualisation des métriques |
+| Alertes | Centralisation des incidents remontés par Alertmanager |
+| Reporting | Génération et export de rapports PDF |
 
-L'application expose aussi `/metrics`, consommé par Prometheus.
+## Automatisation réseau
+
+L'automatisation repose sur des playbooks Ansible permettant
+la sauvegarde et la restauration des configurations des équipements
+VyOS et Cisco.
+
+Les identifiants sont gérés avec Ansible Vault dans l'environnement
+opérationnel. Un modèle sans identifiants réels est fourni dans
+la version portfolio.
+
+## Infrastructure Cloud-Native
+
+- Conteneurisation de l'application Flask avec Docker.
+- Orchestration et gestion des déploiements avec K3s.
+- Automatisation du déploiement initial avec Terraform.
+- Gestion des services et des tâches planifiées avec Kubernetes.
+- Stockage des paramètres sensibles avec Kubernetes Secrets.
+
+## Observabilité et supervision
+
+Prometheus collecte les métriques de l'application et des équipements
+réseau à travers différents exporters.
+
+Grafana permet de visualiser les indicateurs de disponibilité,
+les performances des serveurs et le trafic réseau.
+
+Alertmanager centralise les alertes et prend en charge
+les notifications par email.
+
+L'application expose également un endpoint `/metrics`.
+
+## Pipeline DevSecOps
+
+```mermaid
+flowchart LR
+    A[Git Push] --> B[GitHub Actions]
+    B --> C[Checkov]
+    C --> D[Docker Build]
+    D --> E[Trivy]
+    E --> F[GHCR]
+```
+
+Le pipeline de l'environnement original comprend :
+
+1. Analyse de sécurité des fichiers Terraform et Dockerfile avec Checkov.
+2. Analyse informative des manifests Kubernetes.
+3. Construction de l'image Docker.
+4. Analyse des vulnérabilités et des secrets avec Trivy.
+5. Publication de l'image dans GitHub Container Registry.
+
+Le pipeline original a été exécuté avec succès.
+Les résultats Checkov Kubernetes comportent des recommandations
+non bloquantes documentées comme limites du projet.
+
+Dans ce dépôt portfolio, le pipeline est fourni sous forme
+de modèle dans `.github/workflows/devsecops.yml.example`.
+
+## Déploiement GitOps
+
+```mermaid
+flowchart LR
+    A[Modification des manifests] --> B[GitHub]
+    B --> C[ArgoCD]
+    C --> D[Cluster K3s]
+    D --> E[Application NetOps]
+```
+
+ArgoCD assure la synchronisation des manifests Kubernetes
+depuis le dépôt Git de l'environnement opérationnel.
+
+La synchronisation automatique et l'option selfHeal sont configurées.
+L'application originale a été vérifiée avec les états Healthy et Synced.
 
 ## Sécurité
 
-- Secrets applicatifs (clé Flask, mot de passe de la base) fournis par variables d'environnement
-  (`.env`, non versionné ; modèle dans `.env.example`).
-- Identifiants réseau (VyOS, Cisco) chiffrés avec **Ansible Vault** (la clé du coffre n'est pas versionnée).
-- Mot de passe SMTP et secrets applicatifs injectés dans K3s via **Kubernetes Secrets**.
-- Routes protégées par authentification, à l'exception du point de collecte `/metrics`.
+- Variables d'environnement pour les secrets applicatifs.
+- Ansible Vault pour les identifiants réseau.
+- Kubernetes Secrets pour les mots de passe applicatifs, SMTP et Grafana.
+- Authentification de l'interface web.
+- Analyse statique avec Checkov.
+- Analyse des images Docker avec Trivy.
+- Analyse des secrets avec Gitleaks.
+- Exclusion des fichiers sensibles du versionnement.
+
+La version publique a été créée sans l'ancien historique Git,
+sans le coffre Ansible opérationnel et sans les sauvegardes réseau.
+Le scan Gitleaks initial n'a détecté aucune fuite.
 
 ## Structure du dépôt
 
-```
-.
-├── app.py                  # Application Flask (routes)
-├── config.py, database.py  # Configuration et accès PostgreSQL
-├── discovery.py            # Découverte réseau (nmap, SNMP)
-├── ansible_runner.py       # Exécution des playbooks Ansible
-├── templates/, static/     # Interface web
-├── ansible/                # Playbooks, inventaire, coffre chiffré
-├── monitoring/manifests/   # Prometheus, Grafana, Alertmanager, exporters, CronJob
-├── reporting/              # Génération et envoi des rapports
-├── terraform/              # Déploiement sur K3s
-├── Dockerfile
-└── deploy/k3s-deployment.yaml
+```text
+cloud-native-netops/
+├── .github/workflows/       # Modèle du pipeline DevSecOps
+├── ansible/                 # Inventaire et playbooks
+├── deploy/                  # Manifests Kubernetes
+├── monitoring/              # Supervision et alerting
+├── reporting/               # Génération des rapports PDF
+├── static/                  # Ressources graphiques et CSS
+├── templates/               # Interfaces web
+├── terraform/               # Infrastructure as Code
+├── app.py                   # Application Flask
+├── ansible_runner.py        # Exécution Ansible
+├── config.py                # Configuration
+├── database.py              # Accès PostgreSQL
+├── discovery.py             # Découverte réseau
+├── Dockerfile               # Construction de l'image
+├── requirements.txt         # Dépendances Python
+├── .env.example             # Modèle de configuration
+└── README.md
 ```
 
-## Démarrage rapide (développement local)
+## Installation et configuration
 
-Prérequis : Python 3, nmap et une base PostgreSQL accessible.
+### Prérequis
+
+- Python 3 et PostgreSQL.
+- Nmap et Ansible.
+- Docker, K3s et Terraform pour le déploiement.
+- GNS3 pour reproduire le laboratoire réseau.
+
+### Préparation locale
 
 ```bash
+git clone https://github.com/hakima617/cloud-native-netops.git
+cd cloud-native-netops
+
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env   # puis renseigner les valeurs
-python app.py
+
+cp .env.example .env
 ```
 
-## Déploiement sur K3s
+Avant de lancer l'application :
 
-```bash
-cd terraform
-terraform init
-terraform apply
-```
+- Configurer PostgreSQL et les variables d'environnement.
+- Adapter les adresses IP et les plages réseau du laboratoire.
+- Créer le coffre Ansible à partir de vault.example.yml.
+- Configurer les identifiants et les paramètres SMTP.
 
-Terraform exporte l'image `netops-flask:v1`, l'importe dans K3s, applique
-`deploy/k3s-deployment.yaml` puis redémarre le déploiement. Les composants de supervision se
-déploient avec `kubectl apply -f monitoring/manifests/<fichier>.yaml`.
+### Préparation du déploiement Kubernetes
 
-## Chaîne DevSecOps et GitOps
+- Adapter les chemins locaux /opt/netops-platform.
+- Configurer les références des images Docker et GHCR.
+- Créer les Kubernetes Secrets nécessaires.
+- Adapter les URL de supervision.
+- Configurer le pipeline GitHub Actions si nécessaire.
 
-Pipeline GitHub Actions (`.github/workflows/devsecops.yml`), exécuté à chaque push :
-Checkov (Terraform, Dockerfile, manifests Kubernetes), build de l'image, Trivy
-(blocage sur CRITICAL et HIGH corrigeables), publication sur `ghcr.io`.
-Déploiement GitOps : ArgoCD synchronise `deploy/` depuis GitHub (synchronisation
-automatique avec `selfHeal`). **Un changement de déploiement passe par un push Git**,
-pas par `terraform apply`.
+Terraform et les manifests Kubernetes sont fournis comme références
+de l'architecture originale.
 
-Secrets créés dans le cluster (hors dépôt) : `netops-app-secrets`, `netops-smtp-secret`,
-`netops-vault-secret` (clé Ansible Vault), `ghcr-pull` (lecture de l'image),
-`repo-netops` (clé de déploiement en lecture seule, namespace `argocd`).
+Cette version portfolio nécessite une configuration adaptée
+et son déploiement indépendant n'a pas encore été validé.
 
-Limites documentées : 74 HIGH Debian sans correctif amont, `hostPath` pour
-templates/static/reporting/backups, conteneur exécuté en root (nmap), namespace `default`,
-secrets injectés en variables d'environnement.
+## Limites et perspectives
 
-## Avancement
+- Amélioration de la portabilité des configurations.
+- Remplacement progressif des volumes hostPath.
+- Renforcement des contextes de sécurité Kubernetes.
+- Utilisation de namespaces dédiés.
+- Gestion plus avancée des secrets.
+- Réduction des vulnérabilités résiduelles des images.
+- Extension vers des infrastructures cloud publiques.
 
-Réalisé : réseau simulé, découverte, interface Flask, Ansible, Docker/K3s/Terraform,
-supervision et alerting, rapports PDF quotidiens, sécurisation des secrets,
-pipeline DevSecOps, publication GHCR, GitOps avec ArgoCD.
-À venir : rapport de stage final.
+## Auteur
 
-## Contexte académique
+**Hakima BATRAH**
 
-Ce projet a été réalisé dans le cadre d'un PFA à l'ENSA Marrakech,
-durant un stage chez OCP Group.
+Élève ingénieure à l'ENSA Marrakech  
+Réseaux, Systèmes et Services Programmables  
+Cloud Computing | DevOps | Network Automation
 
-La plateforme repose sur une infrastructure réseau simulée avec GNS3.
-Elle ne constitue pas une application officielle d'OCP et ne contient
-pas de données du réseau de production.
+[GitHub](https://github.com/hakima617) |
+[LinkedIn](https://www.linkedin.com/in/ACoAAFQkLJYBwFKjKZ04hznQ-DfSxZFuaWnvnMo/)
 
-## Version portfolio
+---
 
-Cette version ne contient ni identifiants réels, ni sauvegardes réseau,
-ni historique Git de développement.
-
-Avant le déploiement :
-- Configurer les variables du fichier .env.
-- Créer et chiffrer le coffre Ansible à partir de vault.example.yml.
-- Créer les Kubernetes Secrets, notamment grafana-admin-secret.
-- Adapter les chemins /opt/netops-platform.
-- Configurer les adresses SMTP et les destinataires.
-- Adapter les références aux images GHCR et les URL de supervision.
-- Configurer le pipeline fourni dans devsecops.yml.example.
-
-Le pipeline est fourni comme exemple et reste désactivé dans cette version.
+Projet académique — ENSA Marrakech — 2026
