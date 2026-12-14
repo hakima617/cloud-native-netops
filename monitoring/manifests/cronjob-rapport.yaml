@@ -1,0 +1,48 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rapport-quotidien
+  namespace: default
+spec:
+  schedule: "0 9 * * *"
+  timeZone: "Africa/Casablanca"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: rapport
+              image: netops-flask:v1
+              command: ["python3", "/app/reporting/generate_report.py"]
+              env:
+                - name: SMTP_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: netops-smtp-secret
+                      key: password
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: netops-app-secrets
+                      key: db_password
+              resources:
+                requests:
+                  cpu: "100m"
+                  memory: "256Mi"
+                limits:
+                  cpu: "500m"
+                  memory: "512Mi"
+              securityContext:
+                allowPrivilegeEscalation: false
+              volumeMounts:
+                - name: backups-volume
+                  mountPath: /app/ansible/backups
+          automountServiceAccountToken: false
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          restartPolicy: OnFailure
+          volumes:
+            - name: backups-volume
+              hostPath:
+                path: /opt/netops-platform/ansible/backups

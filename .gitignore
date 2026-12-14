@@ -1,0 +1,50 @@
+# Environnement virtuel Python
+venv/
+
+# Fichiers Python compilés
+__pycache__/
+*.pyc
+
+# Ansible - artefacts de connexion locaux
+.ansible/
+ansible/.vault_pass
+ansible/backups/*.conf
+
+# Fichiers système
+.DS_Store
+netops-flask.tar
+
+# Terraform
+terraform/.terraform/
+terraform/*.tfstate*
+
+# Secrets locaux
+.env
+
+# Données locales monitoring
+monitoring/grafana-data/
+monitoring/prometheus-data/
+
+# Rapports et logs générés
+reporting/generated/*.pdf
+reporting/cron.log
+
+# Sauvegardes manuelles
+*.bak
+*.bak[0-9]*
+*.old
+backup-*/
+
+# Scripts locaux, hors dépôt (à la racine uniquement)
+/main.py
+/create_admin.py
+
+# Protection supplémentaire des secrets
+.env.*
+!.env.example
+*.pem
+*.key
+*.dump
+
+# Ansible credentials
+ansible/inventory/group_vars/all/vault.yml

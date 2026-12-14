@@ -1,0 +1,107 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: netops-flask
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: netops-flask
+  template:
+    metadata:
+      labels:
+        app: netops-flask
+    spec:
+      containers:
+        - name: netops-flask
+          image: ghcr.io/OWNER/netops-flask:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 5000
+          env:
+            - name: FLASK_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: netops-app-secrets
+                  key: flask_secret_key
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: netops-app-secrets
+                  key: db_password
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+          readinessProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 5000
+            initialDelaySeconds: 45
+            periodSeconds: 20
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: backups-volume
+              mountPath: /app/ansible/backups
+            - name: templates-volume
+              mountPath: /app/templates
+            - name: static-volume
+              mountPath: /app/static
+            - name: reporting-volume
+              mountPath: /app/reporting
+            - name: vault-secret
+              mountPath: /app/ansible/.vault_pass
+              subPath: vault_pass
+              readOnly: true
+      automountServiceAccountToken: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: backups-volume
+          hostPath:
+            path: /opt/netops-platform/ansible/backups
+            type: Directory
+        - name: templates-volume
+          hostPath:
+            path: /opt/netops-platform/templates
+            type: Directory
+        - name: static-volume
+          hostPath:
+            path: /opt/netops-platform/static
+            type: Directory
+        - name: reporting-volume
+          hostPath:
+            path: /opt/netops-platform/reporting
+            type: Directory
+        - name: vault-secret
+          secret:
+            secretName: netops-vault-secret
+            defaultMode: 256
+      imagePullSecrets:
+        - name: ghcr-pull
+      hostAliases:
+        - ip: "172.17.0.1"
+          hostnames:
+            - "host.docker.internal"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: netops-flask-service
+spec:
+  type: NodePort
+  selector:
+    app: netops-flask
+  ports:
+    - port: 5000
+      targetPort: 5000
+      nodePort: 30500

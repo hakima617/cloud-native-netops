@@ -1,0 +1,56 @@
+---
+- name: Restauration d'une configuration sauvegardée
+  hosts: "{{ target_host }}"
+  gather_facts: no
+
+  tasks:
+    - name: Vérifier que le fichier de backup existe
+      delegate_to: localhost
+      stat:
+        path: "../backups/{{ backup_file }}"
+      register: backup_stat
+
+    - name: Arrêter si le fichier n'existe pas
+      delegate_to: localhost
+      fail:
+        msg: "Fichier de backup introuvable : {{ backup_file }}"
+      when: not backup_stat.stat.exists
+
+    - name: Lire le contenu du fichier de backup
+      delegate_to: localhost
+      set_fact:
+        backup_content: "{{ lookup('file', '../backups/' + backup_file) }}"
+
+    - name: Restaurer la configuration VyOS
+      when: ansible_network_os == 'vyos.vyos.vyos'
+      vyos.vyos.vyos_config:
+        lines: "{{ backup_content.split('\n') | select() | list }}"
+
+    - name: Préparer les lignes de configuration Cisco (sans entête, banner, ni macros)
+      when: ansible_network_os == 'cisco.ios.ios'
+      set_fact:
+        cisco_lines: "{{ backup_content.split('\n') | reject('match', '^Building configuration') | reject('match', '^Current configuration') | reject('match', '^banner exec') | reject('match', '^\\*{10,}') | reject('match', '^This is a normal') | reject('match', '^It has been pre-configured') | reject('match', '^To create vlans') | reject('match', '^After creating') | reject('match', '^To view existing') | reject('match', '^Alias') | reject('match', '^\\^C') | reject('match', '^macro name') | reject('match', '^vlan database') | reject('match', '^vlan \\$v') | reject('match', '^no vlan \\$v') | reject('equalto', 'exit') | reject('equalto', '@') | reject('equalto', 'end') | reject('equalto', '') | list }}"
+
+    - name: Afficher le nombre de lignes obtenues (debug)
+      when: ansible_network_os == 'cisco.ios.ios'
+      debug:
+        msg: "{{ cisco_lines | length }} lignes prêtes à être restaurées"
+
+    - name: Lister les interfaces présentes dans le backup cible
+      when: ansible_network_os == 'cisco.ios.ios'
+      set_fact:
+        interfaces_cibles: "{{ cisco_lines | select('match', '^interface ') | map('regex_replace', '^interface ', '') | list }}"
+
+    - name: Nettoyer la description existante sur chaque interface avant restauration
+      when: ansible_network_os == 'cisco.ios.ios'
+      cisco.ios.ios_config:
+        parents: "interface {{ item }}"
+        lines:
+          - no description
+      loop: "{{ interfaces_cibles }}"
+
+    - name: Restaurer la configuration Cisco (config complète)
+      when: ansible_network_os == 'cisco.ios.ios'
+      cisco.ios.ios_config:
+        lines: "{{ cisco_lines }}"
+        match: exact

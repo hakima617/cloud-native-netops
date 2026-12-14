@@ -1,0 +1,46 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snmp-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: snmp-exporter
+  template:
+    metadata:
+      labels:
+        app: snmp-exporter
+    spec:
+      containers:
+        - name: snmp-exporter
+          image: prom/snmp-exporter:v0.26.0
+          args:
+            - "--config.file=/etc/snmp_exporter/snmp.yml"
+          ports:
+            - containerPort: 9116
+          resources:
+            requests:
+              memory: "100Mi"
+            limits:
+              memory: "200Mi"
+          volumeMounts:
+            - name: config
+              mountPath: /etc/snmp_exporter
+      volumes:
+        - name: config
+          configMap:
+            name: snmp-exporter-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: snmp-exporter-service
+  namespace: monitoring
+spec:
+  selector:
+    app: snmp-exporter
+  ports:
+    - port: 9116
+      targetPort: 9116

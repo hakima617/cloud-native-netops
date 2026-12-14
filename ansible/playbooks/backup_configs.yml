@@ -1,0 +1,32 @@
+---
+- name: Backup des configurations VyOS
+  hosts: vyos
+  gather_facts: no
+  tasks:
+    - name: Récupérer la configuration VyOS
+      vyos.vyos.vyos_command:
+        commands:
+          - show configuration commands
+      register: vyos_config
+
+    - name: Sauvegarder la configuration localement
+      copy:
+        content: "{{ vyos_config.stdout[0] }}"
+        dest: "{{ playbook_dir }}/../backups/{{ inventory_hostname }}_{{ lookup('pipe', 'date +%Y%m%d_%H%M%S') }}.conf"
+      delegate_to: localhost
+
+- name: Backup des configurations Cisco
+  hosts: cisco
+  gather_facts: no
+  tasks:
+    - name: Récupérer la configuration Cisco
+      cisco.ios.ios_command:
+        commands:
+          - show running-config
+      register: cisco_config
+
+    - name: Sauvegarder la configuration localement
+      copy:
+        content: "{{ cisco_config.stdout[0] }}"
+        dest: "{{ playbook_dir }}/../backups/{{ inventory_hostname }}_{{ lookup('pipe', 'date +%Y%m%d_%H%M%S') }}.conf"
+      delegate_to: localhost

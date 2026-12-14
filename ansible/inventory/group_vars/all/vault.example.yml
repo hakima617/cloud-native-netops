@@ -1,0 +1,4 @@
+vault_vyos_user: "CHANGE_ME"
+vault_vyos_password: "CHANGE_ME"
+vault_cisco_user: "CHANGE_ME"
+vault_cisco_password: "CHANGE_ME"

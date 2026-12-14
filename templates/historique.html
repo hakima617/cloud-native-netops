@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+    <link rel="stylesheet" href="/static/style.css">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Historique & Sauvegardes | NetOps Central</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/icons/tabler-icons.min.css">
+  <style>
+    /* =========================================================
+       STYLE COMPACT (identique aux pages précédentes)
+    ========================================================= */
+    :root {
+      --primary: #176543; --accent: #00A950; --sidebar-gradient: linear-gradient(180deg,#145037 0%,#0B2E1F 100%);
+      --bg-app: #EEF2F0; --surface: #FFFFFF; --surface-hover: #F8FAF9;
+      --border: #E2E8E4; --border-strong: #CBD5CE; --text-dark: #0F172A;
+      --text-gray: #475569; --text-muted: #94A3B8; --success: #059669;
+      --bg-success: rgba(5,150,105,0.12); --danger: #DC2626; --bg-danger: rgba(220,38,38,0.12);
+      --warning: #D97706; --bg-warning: rgba(217,119,6,0.12); --info: #2563EB;
+      --bg-info: rgba(37,99,235,0.12); --aiops: #7C3AED; --bg-aiops: rgba(124,58,237,0.12);
+      --radius: 14px; --radius-sm: 10px; --shadow-sm: 0 1px 2px rgba(15,23,42,0.04),0 4px 12px rgba(15,23,42,0.04);
+      --shadow-md: 0 8px 24px rgba(15,23,42,0.08); --font-sans: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'JetBrains Mono', monospace; --sidebar-w: 272px; --header-h: 72px;
+    }
+    [data-theme="dark"] {
+      --bg-app: #0B1210; --surface: #141C19; --surface-hover: #1A2420;
+      --border: #243029; --border-strong: #33443A; --text-dark: #F1F5F9;
+      --text-gray: #94A3B8; --text-muted: #64748B; --shadow-sm: 0 1px 2px rgba(0,0,0,0.3),0 4px 12px rgba(0,0,0,0.2);
+      --shadow-md: 0 8px 24px rgba(0,0,0,0.35);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans); background: var(--bg-app); color: var(--text-dark);
+      display: flex; height: 100vh; overflow: hidden;
+      transition: background 0.35s ease, color 0.35s ease;
+    }
+    body::before {
+      content: ''; position: fixed; inset: 0 0 0 var(--sidebar-w);
+      background: radial-gradient(ellipse 80% 50% at 100% 0%, rgba(0,169,80,0.08), transparent 55%),
+                  radial-gradient(ellipse 60% 40% at 0% 100%, rgba(23,101,67,0.06), transparent 50%);
+      pointer-events: none; z-index: 0; transition: inset 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    [data-theme="dark"] body::before {
+      background: radial-gradient(ellipse 80% 50% at 100% 0%, rgba(0,169,80,0.12), transparent 55%),
+                  radial-gradient(ellipse 60% 40% at 0% 100%, rgba(23,101,67,0.08), transparent 50%);
+    }
+    body.sidebar-collapsed::before { inset: 0; }
+        ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: transparent;
+      border-radius: 10px;
+      transition: background 0.3s;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--border-strong);
+    }
+
+    /* SIDEBAR (identique) */
+    .sidebar {
+      width: var(--sidebar-w); background: var(--sidebar-gradient); color: white;
+      display: flex; flex-direction: column; flex-shrink: 0; z-index: 30;
+      box-shadow: 4px 0 24px rgba(0,0,0,0.18); position: relative;
+      transition: margin-left 0.3s cubic-bezier(0.4,0,0.2,1);
+    }
+    body.sidebar-collapsed .sidebar { margin-left: calc(-1 * var(--sidebar-w)); }
+    .sidebar::after {
+      content: ''; position: absolute; top: 0; right: 0; width: 1px;
+      height: 100%; background: linear-gradient(180deg, rgba(255,255,255,0.15), rgba(255,255,255,0.03));
+    }
+    .brand {
+      padding: 32px 16px 24px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      gap: 20px; border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+    .brand-logo { height: 52px; width: auto; max-width: 160px; object-fit: contain; display: block; }
+    .brand-text { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; width: 100%; padding: 0 8px; }
+    .brand-title { font-weight: 800; font-size: 17px; letter-spacing: 0.12em; text-transform: uppercase; line-height: 1.2; white-space: nowrap; }
+    .brand-subtitle { font-size: 12px; color: rgba(255,255,255,0.75); font-weight: 600; letter-spacing: 0.08em; margin-top: 4px; }
+
+    .nav-menu { padding: 20px 14px; flex: 1; overflow-y: auto; }
+    .nav-menu::-webkit-scrollbar { width: 0px; }
+    .nav-group { font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.38); text-transform: uppercase; letter-spacing: 0.12em; margin: 20px 0 8px 14px; }
+    .nav-group:first-child { margin-top: 4px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 11px; padding: 11px 14px;
+      border-radius: var(--radius-sm); color: rgba(255,255,255,0.72);
+      text-decoration: none; font-size: 13px; font-weight: 500;
+      transition: all 0.22s ease; margin-bottom: 3px; cursor: pointer; position: relative;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.08); color: white; transform: translateX(2px); }
+    .nav-item.active { background: rgba(0,169,80,0.18); color: white; box-shadow: inset 0 0 0 1px rgba(0,169,80,0.35); }
+    .nav-item.active::before {
+      content: ''; position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+      width: 3px; height: 20px; background: var(--accent); border-radius: 0 4px 4px 0;
+      box-shadow: 0 0 12px rgba(0,169,80,0.6);
+    }
+    .nav-item i { font-size: 18px; opacity: 0.9; width: 20px; text-align: center; flex-shrink: 0; }
+    .nav-item span:not(.badge) { white-space: nowrap; }
+    .badge { margin-left: auto; background: linear-gradient(135deg,#EF4444,#DC2626); color: white; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; box-shadow: 0 2px 8px rgba(220,38,38,0.4); }
+
+    .user-profile {
+      padding: 16px 18px; border-top: 1px solid rgba(255,255,255,0.08);
+      display: flex; align-items: center; gap: 10px; background: rgba(0,0,0,0.15);
+    }
+    .avatar {
+      width: 38px; height: 38px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--primary));
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-weight: 700; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,169,80,0.35); flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 13px; font-weight: 600; color: white; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 11px; color: rgba(255,255,255,0.55); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .settings-btn { color: rgba(255,255,255,0.55); cursor: pointer; padding: 8px; border-radius: 8px; transition: 0.2s; font-size: 18px; background: transparent; border: none; }
+    .settings-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+    .logout-btn { background: transparent; border: none; color: #EF4444; cursor: pointer; padding: 8px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; transition: all 0.2s ease; }
+    .logout-btn:hover { background: rgba(239,68,68,0.15); color: #F87171; transform: scale(1.05); }
+
+    .main-wrapper { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; z-index: 1; }
+    .header {
+      height: var(--header-h); background: rgba(255,255,255,0.82); backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 28px; justify-content: space-between;
+      flex-shrink: 0; z-index: 10; transition: background 0.35s;
+    }
+    [data-theme="dark"] .header { background: rgba(20,28,25,0.85); }
+    .header-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+    .btn-toggle-sidebar { background: transparent; border: none; color: var(--text-dark); font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 6px; border-radius: var(--radius-sm); transition: background 0.2s, color 0.2s; flex-shrink: 0; }
+    .btn-toggle-sidebar:hover { background: var(--bg-app); color: var(--accent); }
+    .breadcrumb { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-muted); font-weight: 500; white-space: nowrap; overflow: hidden; }
+    .breadcrumb i { font-size: 15px; }
+    .breadcrumb span { overflow: hidden; text-overflow: ellipsis; }
+    .breadcrumb span:last-child { color: var(--text-dark); font-weight: 700; }
+    .header-actions { display: flex; align-items: center; gap: 14px; }
+    .search-box {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px;
+      background: var(--bg-app); border: 1px solid var(--border); border-radius: 10px;
+      min-width: 220px; transition: 0.2s;
+    }
+    .search-box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,169,80,0.12); }
+    .search-box i { color: var(--text-muted); font-size: 16px; }
+    .search-box input { border: none; background: transparent; outline: none; font-family: inherit; font-size: 13px; color: var(--text-dark); width: 100%; }
+    .search-box input::placeholder { color: var(--text-muted); }
+
+    .status-cloud {
+      display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600;
+      padding: 7px 14px; background: var(--bg-success); color: var(--success);
+      border-radius: 20px; border: 1px solid rgba(5,150,105,0.2); white-space: nowrap;
+    }
+    .status-cloud .pulse { width: 7px; height: 7px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(5,150,105,0.5); } 50% { box-shadow: 0 0 0 6px rgba(5,150,105,0); } }
+
+    .theme-switch-wrapper {
+      display: flex; align-items: center; gap: 8px;
+      border-right: 1px solid var(--border); padding-right: 14px;
+    }
+    .theme-switch-wrapper i { color: var(--text-muted); font-size: 17px; }
+    .theme-switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+    .theme-switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background: var(--border-strong);
+      transition: 0.3s; border-radius: 24px;
+    }
+    .slider::before {
+      position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px;
+      background: white; transition: 0.3s; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+    }
+    input:checked + .slider { background: var(--primary); }
+    input:checked + .slider::before { transform: translateX(20px); }
+
+    .content { padding: 28px 32px 40px; flex: 1; overflow-y: auto; }
+    .page-header {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      gap: 20px; flex-wrap: wrap; margin-bottom: 24px;
+    }
+    .page-header h1 { font-size: 28px; font-weight: 800; color: var(--text-dark); letter-spacing: -0.04em; line-height: 1.1; }
+    .page-header p { color: var(--text-gray); font-size: 13px; margin-top: 6px; display: flex; align-items: center; gap: 6px; }
+    .header-actions-right { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px;
+      border-radius: var(--radius-sm); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.22s ease; font-family: inherit;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), #0F3D2A);
+      color: white; box-shadow: 0 4px 14px rgba(23,101,67,0.35);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(23,101,67,0.4); }
+    .btn-secondary { background: var(--surface); color: var(--text-dark); border-color: var(--border); box-shadow: var(--shadow-sm); }
+    .btn-secondary:hover { background: var(--surface-hover); border-color: var(--border-strong); transform: translateY(-1px); }
+    .btn-success {
+      background: linear-gradient(135deg, var(--success), #047857);
+      color: white; box-shadow: 0 4px 14px rgba(5,150,105,0.35);
+    }
+    .btn-success:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(5,150,105,0.4); }
+    .btn-danger {
+      background: linear-gradient(135deg, #DC2626, #B91C1C);
+      color: white; border: none; box-shadow: 0 4px 12px rgba(220,38,38,0.3);
+    }
+    .btn-danger:hover { background: linear-gradient(135deg, #EF4444, #DC2626); transform: translateY(-1px); box-shadow: 0 6px 16px rgba(220,38,38,0.4); }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+
+    /* Backup Toolbar */
+    .backup-toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 16px 20px; box-shadow: var(--shadow-sm);
+      display: flex; flex-wrap: wrap; align-items: center; gap: 16px;
+      margin-bottom: 24px;
+    }
+    .backup-toolbar label { font-size: 12px; font-weight: 600; color: var(--text-gray); }
+    .backup-toolbar select {
+      padding: 8px 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-app);
+      font-family: inherit; font-size: 13px; color: var(--text-dark);
+      outline: none; transition: 0.2s; min-width: 180px;
+    }
+    .backup-toolbar select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,169,80,0.12); }
+    .backup-status {
+      margin-left: auto;
+      font-size: 12px; color: var(--text-muted);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .backup-status .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    .table-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .table-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .table-title { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .table-title i { color: var(--accent); }
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%; border-collapse: separate; border-spacing: 0; text-align: left;
+    }
+    thead th {
+      background: var(--bg-app); padding: 12px 20px;
+      font-size: 10px; font-weight: 700; color: var(--text-muted);
+      text-transform: uppercase; letter-spacing: 0.08em; border-bottom: 1px solid var(--border);
+    }
+    [data-theme="dark"] thead th { background: #1A2420; }
+    td {
+      padding: 12px 20px; font-size: 13px; border-bottom: 1px solid var(--border);
+      vertical-align: middle; color: var(--text-gray); transition: background 0.15s;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: var(--surface-hover); }
+    .device-ip { font-family: var(--font-mono); font-size: 12px; }
+    .tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--bg-app); border: 1px solid var(--border);
+      padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 500;
+      color: var(--text-gray); margin: 2px;
+    }
+    .tag i { font-size: 12px; }
+    .tag.green { background: var(--bg-success); color: var(--success); border-color: transparent; }
+    .tag.orange { background: var(--bg-warning); color: var(--warning); border-color: transparent; }
+    .tag.blue { background: var(--bg-info); color: var(--info); border-color: transparent; }
+    .tag.purple { background: var(--bg-aiops); color: var(--aiops); border-color: transparent; }
+
+    /* Backup notification */
+    .backup-toast {
+      position: fixed; bottom: 30px; right: 30px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius); padding: 16px 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+      display: flex; align-items: center; gap: 14px;
+      z-index: 50;
+      transform: translateY(120px);
+      opacity: 0;
+      transition: transform 0.4s cubic-bezier(0.16,1,0.3,1), opacity 0.4s ease;
+      pointer-events: none;
+    }
+    .backup-toast.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .backup-toast .icon { font-size: 24px; color: var(--success); }
+    .backup-toast .msg { font-size: 14px; font-weight: 600; color: var(--text-dark); }
+    .backup-toast .sub { font-size: 12px; color: var(--text-muted); }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(15,23,42,0.6);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      display: flex; align-items: center; justify-content: center;
+      z-index: 100; opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .modal-overlay.active { opacity: 1; pointer-events: auto; }
+    .modal-card {
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: var(--radius); width: 100%; max-width: 400px; padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2), 0 8px 10px -6px rgba(0,0,0,0.1);
+      transform: translateY(12px) scale(0.96);
+      transition: transform 0.25s cubic-bezier(0.16,1,0.3,1);
+      text-align: center;
+    }
+    .modal-overlay.active .modal-card { transform: translateY(0) scale(1); }
+    .modal-icon {
+      width: 52px; height: 52px; background: var(--bg-danger); color: var(--danger);
+      border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      font-size: 24px; margin: 0 auto 16px; border: 1px solid rgba(220,38,38,0.2);
+    }
+    .modal-title { font-size: 18px; font-weight: 700; color: var(--text-dark); margin-bottom: 8px; }
+    .modal-description { font-size: 13px; color: var(--text-gray); margin-bottom: 24px; line-height: 1.5; }
+    .modal-actions { display: flex; gap: 12px; justify-content: center; }
+
+    @media (max-width: 1200px) { .status-cloud { display: none; } }
+    @media (max-width: 900px) { .search-box { min-width: 160px; } .content { padding: 24px; } }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      body::before { inset: 0; }
+      .search-box { display: none; }
+      .breadcrumb { display: none; }
+      .content { padding: 20px; }
+      .theme-switch-wrapper { border-right: none; padding-right: 0; }
+      .backup-toolbar { flex-direction: column; align-items: stretch; }
+      .backup-status { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img src="/static/logo_ocp.png" alt="Logo OCP" class="brand-logo">
+      <div class="brand-text"><div class="brand-title">NetOps Central</div><div class="brand-subtitle">Infrastructure OCP — Gantour</div></div>
+    </div>
+    <nav class="nav-menu">
+<a class="nav-item" href="/"><i class="ti ti-layout-dashboard"></i><span>Tableau de bord</span></a>
+      <a class="nav-item" href="/topologie"><i class="ti ti-topology-star"></i><span>Topologie Réseau</span></a>
+
+<a class="nav-item" href="/decouverte"><i class="ti ti-radar"></i><span>Découverte (Scan IP)</span></a>
+      <a class="nav-item" href="/configurations"><i class="ti ti-file-code"></i><span>Gestion des Configurations</span></a>
+      <a class="nav-item active" href="/historique"><i class="ti ti-history"></i><span>Historique & Sauvegardes</span></a>
+
+<a class="nav-item" href="/alertes"><i class="ti ti-bell-ringing"></i><span>Alertes & Incidents</span></a>
+
+<a class="nav-item" href="/rapports"><i class="ti ti-file-export"></i><span>Rapports & Exports</span></a>
+    </nav>
+    <div class="user-profile">
+      <div class="avatar">AD</div>
+      <div class="user-info"><div class="user-name">Administrateur</div><div class="user-role" style="white-space:normal;line-height:1.3;">Département Réseau</div></div>
+      <button class="logout-btn" id="logout-btn"><i class="ti ti-logout"></i></button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-wrapper">
+    <header class="header">
+      <div class="header-left">
+        <button class="btn-toggle-sidebar" id="sidebar-toggle"><i class="ti ti-layout-sidebar-left-collapse"></i></button>
+        <div class="breadcrumb"><i class="ti ti-home"></i><span>/</span><span>Infrastructures OCP</span><span>/</span><span>Historique & Sauvegardes</span></div>
+      </div>
+      <div class="header-actions">
+        <div class="search-box"><i class="ti ti-search"></i><input type="text" id="search-input-historique" placeholder="Filtrer par équipement..."></div>
+        <div class="theme-switch-wrapper"><i class="ti ti-sun"></i><label class="theme-switch"><input type="checkbox" id="theme-toggle"><span class="slider"></span></label><i class="ti ti-moon"></i></div>
+        <div class="status-cloud"><span class="pulse"></span>Connexion Base de Données : Active</div>
+      </div>
+    </header>
+
+    <div class="content">
+      {% with messages = get_flashed_messages() %}
+      {% if messages %}
+        {% for message in messages %}
+        <div id="flash-msg" style="background:var(--bg-success);color:var(--success);border:1px solid var(--success);border-radius:10px;padding:10px 16px;margin-bottom:16px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span><i class="ti ti-circle-check"></i> {{ message }}</span>
+          <span onclick="document.getElementById('flash-msg').remove()" style="cursor:pointer;font-size:16px;">&times;</span>
+        </div>
+        {% endfor %}
+      {% endif %}
+      {% endwith %}
+      <div class="page-header">
+        <div>
+          <h1>Historique &amp; Sauvegardes</h1>
+          <p><i class="ti ti-git"></i> Ansible &amp; SSH — Sauvegarde et restauration des configurations réseau</p>
+        </div>
+        <div class="header-actions-right">
+          <button class="btn btn-danger" onclick="document.getElementById('rollback-modal').classList.add('active')"><i class="ti ti-rollback"></i> Rollback</button>
+        </div>
+      </div>
+
+      <!-- =========================================================
+           ZONE DE BACKUP (Réponse à votre question : "où je fais les backups ?")
+      ========================================================= -->
+      <div class="backup-toolbar">
+        <label for="backup-device"><i class="ti ti-device-floppy"></i> Sauvegarder :</label>
+        <select id="backup-device">
+          <option value="">-- Tous les équipements --</option>
+          {% for eq in equipements %}
+          <option value="{{ eq[0] }}">{{ eq[0] }}</option>
+          {% endfor %}
+        </select>
+
+        <form method="POST" action="/configurations/backup" style="display:inline;">
+          <input type="hidden" name="target" id="backup-target">
+          <button type="submit" class="btn btn-success" id="manual-backup-btn"
+            onclick="document.getElementById('backup-target').value=document.getElementById('backup-device').value">
+            <i class="ti ti-cloud-upload"></i> Sauvegarder maintenant
+          </button>
+        </form>
+
+        <div class="backup-status">
+          <span class="dot"></span>
+          <span id="backup-status-text">{{ fichiers|length }} fichier(s) de backup disponibles</span>
+        </div>
+      </div>
+
+      <!-- Stats rapides -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Total sauvegardes</div>
+          <div style="font-size:28px;font-weight:800;color:var(--text-dark);">{{ fichiers|length }}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Dernière sauvegarde</div>
+          <div style="font-size:16px;font-weight:700;color:var(--text-dark);">{{ dernier.horodatage if dernier else "—" }}</div>
+          <div style="font-size:12px;color:var(--text-muted);">{{ dernier.equipement if dernier else "" }}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Rollbacks effectués</div>
+          <div style="font-size:28px;font-weight:800;color:var(--text-dark);">{{ nb_rollbacks }}</div>
+        </div>
+        <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow-sm);">
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Succès</div>
+          <div style="font-size:28px;font-weight:800;color:var(--success);">{{ taux_succes }}%</div>
+        </div>
+      </div>
+
+      <!-- Table historique -->
+      <div class="table-card">
+        <div class="table-header">
+          <div class="table-title"><i class="ti ti-history"></i> Historique des versions</div>
+          <span style="font-size:11px;color:var(--text-muted);">Dernière mise à jour : {{ dernier.horodatage if dernier else "—" }}</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Équipement</th><th>Fichier</th><th>Date / Heure</th><th>Taille</th><th>Auteur</th><th>Actions</th></tr>
+            </thead>
+            <tbody>
+              {% for f in fichiers %}
+              <tr id="row-{{ loop.index }}">
+                <td><span style="font-weight:700;">{{ f.equipement }}</span></td>
+                <td><span class="tag green" title="{{ f.nom_fichier }}">{{ f.nom_fichier | truncate(30, True, '...') }}</span></td>
+                <td>{{ f.horodatage }}</td>
+                <td class="device-ip">{{ f.taille_ko }} Ko</td>
+                <td>{{ username }}</td>
+                <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <a href="/historique/download/{{ f.nom_fichier }}" class="tag blue" style="text-decoration:none;">
+                    <i class="ti ti-download"></i> Télécharger
+                  </a>
+                  <form method="POST" action="/historique/supprimer/{{ f.nom_fichier }}" style="display:inline;" onsubmit="return confirm('Supprimer ce backup ?');">
+                    <button type="submit" class="tag" style="background:var(--bg-danger);color:var(--danger);border:none;cursor:pointer;">
+                      <i class="ti ti-trash"></i> Supprimer
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:30px;">Aucune sauvegarde disponible.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- TOAST DE NOTIFICATION POUR BACKUP MANUEL -->
+  <div class="backup-toast" id="backup-toast">
+    <span class="icon"><i class="ti ti-cloud-check"></i></span>
+    <div>
+      <div class="msg" id="toast-msg">Sauvegarde réussie !</div>
+      <div class="sub" id="toast-sub">VyOS Core — v1.2.4 enregistrée dans Git</div>
+    </div>
+  </div>
+
+  <!-- MODAL ROLLBACK -->
+  <!-- Données fichiers pour JS -->
+  <script>
+    const allFichiers = [
+      {% for f in fichiers %}
+      {"nom": "{{ f.nom_fichier }}", "equipement": "{{ f.equipement }}", "horodatage": "{{ f.horodatage }}"},
+      {% endfor %}
+    ];
+
+    function onRollbackEquipChange(sel) {
+      const val = sel.value;
+      const fileSelect = document.getElementById('rollback-file-select');
+      const fileDiv = document.getElementById('rollback-file-div');
+      const allBtn = document.getElementById('rollback-all-btn');
+      const confirmBtn = document.getElementById('rollback-confirm-btn');
+
+      if (val === '') {
+        // Tous les équipements
+        fileDiv.style.display = 'none';
+        allBtn.style.display = 'block';
+        confirmBtn.style.display = 'none';
+      } else {
+        // Filtrer les fichiers de cet équipement
+        fileDiv.style.display = 'block';
+        allBtn.style.display = 'none';
+        confirmBtn.style.display = 'block';
+        fileSelect.innerHTML = '';
+        const filtered = allFichiers.filter(f => f.equipement.toLowerCase() === val.toLowerCase());
+        if (filtered.length === 0) {
+          fileSelect.innerHTML = '<option value="">Aucun backup disponible</option>';
+        } else {
+          filtered.forEach(f => {
+            const opt = document.createElement('option');
+            opt.value = f.nom;
+            opt.textContent = f.equipement + ' — ' + f.horodatage;
+            fileSelect.appendChild(opt);
+          });
+        }
+      }
+    }
+  </script>
+
+  <div class="modal-overlay" id="rollback-modal">
+    <div class="modal-card">
+      <div class="modal-icon" style="background:var(--bg-danger);"><i class="ti ti-rollback" style="color:var(--danger);"></i></div>
+      <h3 class="modal-title">Rollback de configuration</h3>
+      <p class="modal-description">Sélectionnez l'équipement et le fichier de backup à restaurer.</p>
+      <form method="POST" action="/configurations/rollback">
+        <div style="display:flex;flex-direction:column;gap:10px;margin:16px 0;">
+          <select name="target_host" id="rollback-equip-select"
+            onchange="onRollbackEquipChange(this)"
+            style="padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-app);color:var(--text-dark);font-size:13px;">
+            <option value="">-- Tous les équipements --</option>
+            {% for eq in equipements %}
+            <option value="{{ eq[0] }}">{{ eq[0] }}</option>
+            {% endfor %}
+          </select>
+          <div id="rollback-file-div" style="display:none;">
+            <select name="backup_file" id="rollback-file-select"
+              style="width:100%;padding:8px 12px;border-radius:8px;border:1px solid var(--border);background:var(--bg-app);color:var(--text-dark);font-size:13px;">
+            </select>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('rollback-modal').classList.remove('active')">Annuler</button>
+          <button type="submit" id="rollback-confirm-btn" style="display:none;" class="btn btn-danger"><i class="ti ti-rollback"></i> Confirmer le rollback</button>
+          <button type="submit" id="rollback-all-btn" class="btn btn-danger"><i class="ti ti-rollback"></i> Rollback complet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LOGOUT -->
+  <div class="modal-overlay" id="logout-modal">
+    <div class="modal-card">
+      <div class="modal-icon"><i class="ti ti-logout"></i></div>
+      <h3 class="modal-title">Déconnexion</h3>
+      <p class="modal-description">Êtes-vous sûr de vouloir vous déconnecter de la plateforme NetOps ?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancel-logout-btn">Annuler</button>
+        <button class="btn btn-danger" id="confirm-logout-btn">Se déconnecter</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Toggle sidebar
+    if (localStorage.getItem('sidebar-collapsed') === '1') {
+      document.body.classList.add('sidebar-collapsed');
+      const icon = document.getElementById('sidebar-toggle').querySelector('i');
+      icon.className = 'ti ti-layout-sidebar-left-expand';
+    }
+    document.getElementById('sidebar-toggle').addEventListener('click', function() {
+      document.body.classList.toggle('sidebar-collapsed');
+      const icon = this.querySelector('i');
+      const collapsed = document.body.classList.contains('sidebar-collapsed');
+      icon.className = collapsed ? 'ti ti-layout-sidebar-left-expand' : 'ti ti-layout-sidebar-left-collapse';
+      localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+    });
+
+    // Dark mode
+    document.getElementById('theme-toggle').addEventListener('change', function(e) {
+      document.documentElement.setAttribute('data-theme', e.target.checked ? 'dark' : '');
+    });
+
+    // Recherche dans le tableau
+    const searchInput = document.getElementById('search-input-historique');
+    if (searchInput) {
+      searchInput.addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('table tbody tr').forEach(row => {
+          row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+      });
+    }
+
+    // Logout
+    const logoutBtn = document.getElementById('logout-btn');
+    const modal = document.getElementById('logout-modal');
+    document.getElementById('cancel-logout-btn').addEventListener('click', () => modal.classList.remove('active'));
+    document.getElementById('confirm-logout-btn').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      sessionStorage.clear();
+      window.location.href = '/logout';
+    });
+    logoutBtn.addEventListener('click', () => modal.classList.add('active'));
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.classList.remove('active');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        modal.classList.remove('active');
+        toast.classList.remove('show');
+      }
+    });
+  </script>
+
+</body>
+</html>

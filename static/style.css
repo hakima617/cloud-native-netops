@@ -1,0 +1,9 @@
+/* Scrollbar invisible sur tous les éléments */
+* {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+*::-webkit-scrollbar {
+  width: 0px !important;
+  height: 0px !important;
+}
