@@ -129,6 +129,46 @@ flowchart TD
 | Alertes | Centralisation des incidents remontés par Alertmanager |
 | Reporting | Génération et export de rapports PDF |
 
+## Aperçu de la plateforme
+
+### 1. Infrastructure réseau simulée — GNS3
+
+![Topologie GNS3](docs/screenshots/gns3-topology.png)
+
+### 2. Tableau de bord NetOps
+
+![Tableau de bord](docs/screenshots/dashboard.png)
+
+### 3. Visualisation de la topologie réseau
+
+![Topologie réseau](docs/screenshots/network-topology.png)
+
+### 4. Découverte automatique des équipements
+
+![Découverte réseau](docs/screenshots/network-discovery.png)
+
+### 5. Sauvegarde et restauration des configurations
+
+![Sauvegardes Ansible](docs/screenshots/ansible-backup.png)
+
+### 6. Supervision des serveurs Linux — Grafana
+
+![Grafana serveurs](docs/screenshots/grafana-servers.png)
+
+### 7. Supervision des équipements réseau — Grafana
+
+![Grafana réseau](docs/screenshots/grafana-network.png)
+
+### 8. Pipeline CI/CD et DevSecOps — GitHub Actions
+
+![Pipeline DevSecOps](docs/screenshots/devsecops.png)
+
+### 9. Déploiement GitOps — ArgoCD
+
+![ArgoCD](docs/screenshots/argocd.png)
+
+Ces captures proviennent de l'environnement original de validation du projet.
+
 ## Automatisation réseau
 
 L'automatisation repose sur des playbooks Ansible permettant
